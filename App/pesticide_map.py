@@ -108,8 +108,8 @@ def site_legend_html():
 
 
 class SiteLegend(MacroElement):
-    """Adds the site legend as a real Leaflet control (bottom right), so it
-    stacks with the other map controls (top right) instead of floating over the map."""
+    """Adds the site legend as a real Leaflet control in the top right, so it
+    stacks with the other map controls instead of floating over the map."""
     def __init__(self, html):
         super().__init__()
         self._name = 'SiteLegend'
@@ -180,6 +180,11 @@ def make_map(counties, stations):
     # Move the zoom buttons below the legends so they don't overlap
     m.get_root().header.add_child(folium.Element(
         '<style>'
+        # Make the map exactly fill its window/iframe, so the page never scrolls
+        # and the legends can't slide out of view
+        'html, body { height: 100%; margin: 0; overflow: hidden; }'
+        '.folium-map { position: absolute !important; top: 0; bottom: 0; '
+        'left: 0; right: 0; height: 100% !important; width: 100% !important; }'
         '.leaflet-top.leaflet-left { top: 130px; }'
         '.leaflet-interactive:focus { outline: none; }'  # remove the square click box
         '.maplegend { display: none; }'  # hide the "NaN" box geopandas adds for counties with no data
