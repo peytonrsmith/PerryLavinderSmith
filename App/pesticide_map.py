@@ -19,8 +19,6 @@ import numpy as np
 import pandas as pd
 import geopandas as gpd
 import folium
-import matplotlib
-from matplotlib.colors import ListedColormap
 
 # Paths
 # All data lives in App/data so the app can be deployed on its own
@@ -56,69 +54,61 @@ map_df['log_pest_kg'] = np.log10(map_df['pest_kg'].where(map_df['pest_kg'] > 0))
 sites['log_conc'] = np.log10(sites['mean_concentration_water'].where(sites['mean_concentration_water'] > 0))
 
 # %%
-# SITE SYMBOLOGY: size + grayscale both scale with concentration
-# Circle size range in pixels
-R_MIN, R_MAX = 3, 14
+# SITE SYMBOLOGY: 5 quantile classes, each with its own size and gray shade
+# Quantile classes put ~20% of detected sites in each class, so sizes and
+# shades are spread evenly across the map instead of most sites looking alike
+N_CLASSES = 5
+RADII = [2.5, 3.5, 5, 6.5, 8.5]                                   # px, small to large
+GRAYS = ['#d9d9d9', '#bdbdbd', '#969696', '#636363', '#252525']   # light to dark
 
-# Clip the scale at the 2nd/98th percentiles so a few extreme sites
-# don't squash everything else into tiny dots
-CONC_LO, CONC_HI = sites['log_conc'].quantile([0.02, 0.98])
+detected = sites['mean_concentration_water'] > 0
+conc_class, CLASS_EDGES = pd.qcut(sites.loc[detected, 'mean_concentration_water'],
+                                 q=N_CLASSES, labels=False, retbins=True, duplicates='drop')
+sites['conc_class'] = conc_class  # class edges (µg/L) are kept for the legend
+sites['no_data'] = sites['conc_class'].isna()
 
-def conc_to_radius(log_c):
-    """Map log10 concentration to a radius so circle AREA grows linearly with log concentration."""
-    t = np.clip((log_c - CONC_LO) / (CONC_HI - CONC_LO), 0, 1)
-    return np.sqrt(R_MIN**2 + t * (R_MAX**2 - R_MIN**2))
-
-# Sites with no detection / no data get the smallest size and a hollow marker
-sites['no_data'] = sites['log_conc'].isna()
-sites['radius'] = conc_to_radius(sites['log_conc']).fillna(R_MIN)
+sites['radius'] = sites['conc_class'].map(lambda c: 2 if pd.isna(c) else RADII[int(c)])
+sites['fill'] = sites['conc_class'].map(lambda c: '#ffffff' if pd.isna(c) else GRAYS[int(c)])
 
 # Draw big circles first so small ones sit on top and stay clickable
 sites = sites.sort_values('mean_concentration_water', ascending=False, na_position='first')
 
-# Grayscale ramp that starts at light gray instead of white,
-# so low sites still show up against the basemap
-GRAYS = ListedColormap(matplotlib.colormaps['Greys'](np.linspace(0.3, 1.0, 256)))
-
 
 def site_style(feature):
-    """Per-site style: radius from concentration, hollow marker if no data."""
-    props = feature['properties']
-    style = {'radius': props['radius']}
-    if props['no_data']:
-        style.update({'fillOpacity': 0, 'color': '#555555', 'weight': 1})
-    return style
+    """Per-site style from its concentration class; hollow marker if no detection."""
+    p = feature['properties']
+    if p['no_data']:
+        return {'radius': 2, 'fillOpacity': 0, 'color': '#777777', 'weight': 0.8}
+    return {'radius': p['radius'], 'fillColor': p['fill'], 'fillOpacity': 0.85,
+            'color': '#ffffff', 'weight': 0.6}
 
 
-def size_legend_html():
-    """Small legend box explaining circle sizes, with real µg/L labels."""
-    # Pick round reference values (powers of 10) across the scaled range
-    exps = np.unique(np.round(np.linspace(CONC_LO, CONC_HI, 3)))
+def site_legend_html():
+    """One legend for the sites: size + shade per class, with µg/L ranges."""
+    def fmt(v):
+        return f'{v:.2g}' if v < 1 else f'{v:,.1f}'
+
     rows = ''
-    for e in exps:
-        val = 10 ** e
-        d = 2 * float(conc_to_radius(e))
+    for i in range(len(CLASS_EDGES) - 1):
+        d = 2 * RADII[i]
         rows += (
-            f'<div style="display:flex;align-items:center;margin:4px 0;">'
-            f'<div style="width:{2 * R_MAX}px;display:flex;justify-content:center;">'
-            f'<div style="width:{d}px;height:{d}px;border-radius:50%;'
-            f'background:#777;border:1px solid #000;"></div></div>'
-            f'<span style="margin-left:8px;">{val:g} µg/L</span></div>'
+            f'<div style="display:flex;align-items:center;margin:3px 0;">'
+            f'<div style="width:{2 * max(RADII) + 2}px;display:flex;justify-content:center;">'
+            f'<div style="width:{d}px;height:{d}px;border-radius:50%;background:{GRAYS[i]};'
+            f'border:1px solid #888;"></div></div>'
+            f'<span style="margin-left:8px;">{fmt(CLASS_EDGES[i])} to {fmt(CLASS_EDGES[i + 1])}</span></div>'
         )
-    # Hollow marker for no detection / no data
-    d = 2 * R_MIN
     rows += (
-        f'<div style="display:flex;align-items:center;margin:4px 0;">'
-        f'<div style="width:{2 * R_MAX}px;display:flex;justify-content:center;">'
-        f'<div style="width:{d}px;height:{d}px;border-radius:50%;'
-        f'border:1px solid #555;"></div></div>'
-        f'<span style="margin-left:8px;">No detection / no data</span></div>'
+        f'<div style="display:flex;align-items:center;margin:3px 0;">'
+        f'<div style="width:{2 * max(RADII) + 2}px;display:flex;justify-content:center;">'
+        f'<div style="width:4px;height:4px;border-radius:50%;border:1px solid #777;"></div></div>'
+        f'<span style="margin-left:8px;">Not detected / no data</span></div>'
     )
     return (
         '<div style="position:fixed;bottom:30px;right:10px;z-index:9999;'
         'background:white;padding:8px 10px;border:1px solid #ccc;border-radius:4px;'
         'font-size:12px;font-family:sans-serif;">'
-        '<b>Stream Concentration</b>' + rows + '</div>'
+        '<b>Stream concentration (µg/L)</b>' + rows + '</div>'
     )
 
 
@@ -150,29 +140,22 @@ def make_map(counties, stations):
         interactive=False,
     ).add_to(m)
 
-    # Monitoring sites: grayscale fill + size both scale with concentration
+    # Monitoring sites: size + gray shade by concentration class (set in site_style)
     stations.explore(
         m=m,
-        column='log_conc',
-        cmap=GRAYS,
-        vmin=CONC_LO,
-        vmax=CONC_HI,
-        missing_kwds={'color': 'white'},
-        marker_kwds={'radius': R_MIN},
-        style_kwds={'color': 'black', 'weight': 0.6, 'fillOpacity': 0.75,
-                    'style_function': site_style},
+        marker_kwds={'radius': 3},
+        style_kwds={'style_function': site_style},
         tooltip=['station_nm', 'mean_concentration_water', 'mean_pesticide_use'],
         tooltip_kwds={'aliases': ['Station', 'Concentration (µg/L)', 'Pesticide use (kg)']},
         popup=['station_nm', 'site_id', 'state_cd', 'huc_cd', 'Drainage_area_km2',
                'mean_concentration_water', 'mean_pesticide_use'],
         popup_kwds={'aliases': ['Station', 'Site ID', 'State', 'HUC', 'Drainage area (km²)',
                                 'Concentration (µg/L)', 'Pesticide use (kg)']},
-        legend_kwds={'caption': 'Stream Concentration (log10 µg/L)'},
         name='Monitoring sites',
     )
 
-    # Size legend (bottom right)
-    m.get_root().html.add_child(folium.Element(size_legend_html()))
+    # Site legend (bottom right)
+    m.get_root().html.add_child(folium.Element(site_legend_html()))
 
     folium.LayerControl().add_to(m)
 
