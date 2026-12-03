@@ -99,12 +99,6 @@ def site_legend_html():
             f'border:1px solid #888;"></div></div>'
             f'<span style="margin-left:6px;">{fmt(CLASS_EDGES[i])} to {fmt(CLASS_EDGES[i + 1])}</span></div>'
         )
-    rows += (
-        f'<div style="display:flex;align-items:center;margin:1px 0;">'
-        f'<div style="width:{2 * max(RADII) + 2}px;display:flex;justify-content:center;">'
-        f'<div style="width:4px;height:4px;border-radius:50%;border:1px solid #777;"></div></div>'
-        f'<span style="margin-left:6px;">Not detected / no data</span></div>'
-    )
     return (
         '<div style="background:rgba(255,255,255,0.9);padding:4px 7px;'
         'border:1px solid #ccc;border-radius:4px;font-size:11px;line-height:1.2;'
