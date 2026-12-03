@@ -182,6 +182,7 @@ def make_map(counties, stations):
         '<style>'
         '.leaflet-top.leaflet-left { top: 130px; }'
         '.leaflet-interactive:focus { outline: none; }'  # remove the square click box
+        '.maplegend { display: none; }'  # hide the "NaN" box geopandas adds for counties with no data
         '</style>'
     ))
     return m
