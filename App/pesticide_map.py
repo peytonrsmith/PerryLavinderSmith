@@ -19,6 +19,7 @@ import numpy as np
 import pandas as pd
 import geopandas as gpd
 import folium
+from branca.element import MacroElement, Template
 
 # Paths
 # All data lives in App/data so the app can be deployed on its own
@@ -92,24 +93,44 @@ def site_legend_html():
     for i in range(len(CLASS_EDGES) - 1):
         d = 2 * RADII[i]
         rows += (
-            f'<div style="display:flex;align-items:center;margin:3px 0;">'
+            f'<div style="display:flex;align-items:center;margin:1px 0;">'
             f'<div style="width:{2 * max(RADII) + 2}px;display:flex;justify-content:center;">'
             f'<div style="width:{d}px;height:{d}px;border-radius:50%;background:{GRAYS[i]};'
             f'border:1px solid #888;"></div></div>'
-            f'<span style="margin-left:8px;">{fmt(CLASS_EDGES[i])} to {fmt(CLASS_EDGES[i + 1])}</span></div>'
+            f'<span style="margin-left:6px;">{fmt(CLASS_EDGES[i])} to {fmt(CLASS_EDGES[i + 1])}</span></div>'
         )
     rows += (
-        f'<div style="display:flex;align-items:center;margin:3px 0;">'
+        f'<div style="display:flex;align-items:center;margin:1px 0;">'
         f'<div style="width:{2 * max(RADII) + 2}px;display:flex;justify-content:center;">'
         f'<div style="width:4px;height:4px;border-radius:50%;border:1px solid #777;"></div></div>'
-        f'<span style="margin-left:8px;">Not detected / no data</span></div>'
+        f'<span style="margin-left:6px;">Not detected / no data</span></div>'
     )
     return (
-        '<div style="position:fixed;bottom:30px;right:10px;z-index:9999;'
-        'background:white;padding:8px 10px;border:1px solid #ccc;border-radius:4px;'
-        'font-size:12px;font-family:sans-serif;">'
-        '<b>Stream concentration (µg/L)</b>' + rows + '</div>'
+        '<div style="background:rgba(255,255,255,0.9);padding:4px 7px;'
+        'border:1px solid #ccc;border-radius:4px;font-size:11px;line-height:1.2;'
+        'font-family:sans-serif;">'
+        '<b>Stream conc. (µg/L)</b>' + rows + '</div>'
     )
+
+
+class SiteLegend(MacroElement):
+    """Adds the site legend as a real Leaflet control (bottom right), so it
+    stacks with the other map controls instead of floating over the map."""
+    def __init__(self, html):
+        super().__init__()
+        self._name = 'SiteLegend'
+        self.html = html
+        self._template = Template("""
+        {% macro script(this, kwargs) %}
+        var siteLegend = L.control({position: 'bottomright'});
+        siteLegend.onAdd = function () {
+            var div = L.DomUtil.create('div');
+            div.innerHTML = {{ this.html|tojson }};
+            return div;
+        };
+        siteLegend.addTo({{ this._parent.get_name() }});
+        {% endmacro %}
+        """)
 
 
 #Things far beyond my coding ability that I had to ask AI to do because I hate making dashboards
@@ -154,8 +175,11 @@ def make_map(counties, stations):
         name='Monitoring sites',
     )
 
-    # Site legend (bottom right)
-    m.get_root().html.add_child(folium.Element(site_legend_html()))
+    # Site legend (bottom right, as a map control)
+    m.add_child(SiteLegend(site_legend_html()))
+
+    # Start zoomed to the lower 48
+    m.fit_bounds([[24.5, -125], [49.5, -66.5]])
 
     folium.LayerControl().add_to(m)
 
