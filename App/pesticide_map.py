@@ -115,14 +115,14 @@ def site_legend_html():
 
 class SiteLegend(MacroElement):
     """Adds the site legend as a real Leaflet control (bottom right), so it
-    stacks with the other map controls instead of floating over the map."""
+    stacks with the other map controls (top right) instead of floating over the map."""
     def __init__(self, html):
         super().__init__()
         self._name = 'SiteLegend'
         self.html = html
         self._template = Template("""
         {% macro script(this, kwargs) %}
-        var siteLegend = L.control({position: 'bottomright'});
+        var siteLegend = L.control({position: 'topright'});
         siteLegend.onAdd = function () {
             var div = L.DomUtil.create('div');
             div.innerHTML = {{ this.html|tojson }};
@@ -175,7 +175,7 @@ def make_map(counties, stations):
         name='Monitoring sites',
     )
 
-    # Site legend (bottom right, as a map control)
+    # Site legend (top right, under the layer button, so it stays visible at any map height)
     m.add_child(SiteLegend(site_legend_html()))
 
     # Start zoomed to the lower 48
