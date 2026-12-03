@@ -23,7 +23,7 @@ from shiny.express import input, render, ui, app_opts
 import base64
 
 sys.path.insert(0, str(Path(__file__).parent))  # so pesticide_map.py can be imported
-from pesticide_map import make_map, map_df, sites, data_path
+from pesticide_map import make_map, map_iframe, map_df, sites, data_path
 
 
 img_path = Path(__file__).parent / 'images' / 'dashboardIMG.png'
@@ -156,10 +156,9 @@ pesticide off fields before it can break down or bind to soil.
                  class_='text-muted',
                  style='font-size: 0.85rem; margin-top: 0.4rem; max-width: 380px;')
 
-    with ui.card(height='650px'):
-        @render.ui
-        def pest_map():
-            return ui.HTML(make_map(map_df, sites)._repr_html_())
+    # Map is built once at startup and fills the whole card (also in full screen)
+    with ui.card(height='650px', full_screen=True):
+        ui.HTML(map_iframe(make_map(map_df, sites)))
 
 # ---------------------------------------------------------------
 # PAGE 2: RESULTS

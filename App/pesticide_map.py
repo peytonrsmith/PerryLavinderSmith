@@ -213,8 +213,8 @@ def map_iframe(m):
     fixed width:height ratio and gets cut off in full screen."""
     import html
     src = html.escape(m.get_root().render())
-    return (f'<iframe srcdoc="{src}" style="width:100%;height:100%;'
-            f'min-height:500px;border:none;display:block;"></iframe>')
+    return (f'<iframe srcdoc="{src}" style="flex:1 1 auto;width:100%;height:100%;'
+            f'min-height:0;border:none;display:block;"></iframe>')
 
 # %%
 # MAKE MAP
