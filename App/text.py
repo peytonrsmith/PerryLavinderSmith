@@ -142,7 +142,7 @@ pesticide off fields before it can break down or bind to soil.
 
 - **Counties** are shaded from light yellow (less use) to dark brown (more use).
   Counties in white have no estimate.
-- **Dots** are monitoring sites, shaded from light to dark blue by concentration.
+- **Dots** are monitoring sites, shaded aand sized from light to dark gray by concentration.
 - Hover over a county or site for a quick summary, or click for full details.
 - Use the layer control in the top right to turn counties or sites on and off.
 """)
