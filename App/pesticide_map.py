@@ -108,8 +108,8 @@ def site_legend_html():
 
 
 class SiteLegend(MacroElement):
-    """Adds the site legend as a real Leaflet control (bottom right), so it
-    stacks with the other map controls (top right) instead of floating over the map."""
+    """Adds the site legend as a real Leaflet control in the top right, so it
+    stacks with the other map controls instead of floating over the map."""
     def __init__(self, html):
         super().__init__()
         self._name = 'SiteLegend'
@@ -180,12 +180,41 @@ def make_map(counties, stations):
     # Move the zoom buttons below the legends so they don't overlap
     m.get_root().header.add_child(folium.Element(
         '<style>'
+        # Make the map exactly fill its window/iframe, so the page never scrolls
+        # and the legends can't slide out of view
+        'html, body { height: 100%; margin: 0; overflow: hidden; }'
+        '.folium-map { position: absolute !important; top: 0; bottom: 0; '
+        'left: 0; right: 0; height: 100% !important; width: 100% !important; }'
         '.leaflet-top.leaflet-left { top: 130px; }'
         '.leaflet-interactive:focus { outline: none; }'  # remove the square click box
         '.maplegend { display: none; }'  # hide the "NaN" box geopandas adds for counties with no data
         '</style>'
     ))
+    # Keep the map from jumping when you click a county or site.
+    # Clicking focuses the shape, and the browser scrolls the page to "show" it,
+    # which shoves the whole map (and legends) up. This stops the focus and
+    # snaps any accidental scroll back to the top.
+    m.get_root().html.add_child(folium.Element(
+        '<script>'
+        'document.addEventListener("mousedown", function (e) {'
+        '  if (e.target.closest && e.target.closest(".leaflet-interactive")) e.preventDefault();'
+        '}, true);'
+        'document.addEventListener("scroll", function (e) {'
+        '  var t = e.target === document ? document.scrollingElement : e.target;'
+        '  if (t && (t.scrollTop || t.scrollLeft)) { t.scrollTop = 0; t.scrollLeft = 0; }'
+        '}, true);'
+        '</script>'
+    ))
     return m
+
+def map_iframe(m):
+    """Return the map as an iframe that fills its card's full height.
+    Use this in app.py instead of m._repr_html_(), which locks the map to a
+    fixed width:height ratio and gets cut off in full screen."""
+    import html
+    src = html.escape(m.get_root().render())
+    return (f'<iframe srcdoc="{src}" style="width:100%;height:100%;'
+            f'min-height:500px;border:none;display:block;"></iframe>')
 
 # %%
 # MAKE MAP
