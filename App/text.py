@@ -256,21 +256,20 @@ predictors, county use and pesticide name:
 
 ### What "normalizing for pesticide" means
 
-Pesticides can differ in how much reaches streams for reasons unrelated to how much 
-is applied. Some dissolve more easily in water, some break down faster, some bind more 
-tightly to soil, and some can be detected at lower levels than others. If all 
-{pest['Pesticide_Name'].nunique()} pesticides were pooled into one line, those built-in 
-differences would get mixed in with the effect of use.
+Not every pesticide behaves the same once it's applied. Some dissolve easily in water, 
+some break down fast, some stick to soil, and some are easier for labs to detect. That 
+means two pesticides used in the same amounts could show up at very different levels in 
+streams. If we put all {pest['Pesticide_Name'].nunique()} pesticides on one line, those 
+differences would get mixed in with the effect of ag use.
 
-To account for this, we added pesticide name to the model as a categorical variable. 
-This gives each pesticide its own baseline (its own intercept), while all pesticides 
-share a single slope for county use. The "pesticide adjustment" in the equation is that 
-baseline shift. Note this is done for each individual pesticide, not for broad types 
-like herbicide or insecticide.
+To deal with this we added pesticide name to the model as a category. This gives every 
+pesticide its own starting point (its own intercept), but they all share the same slope 
+for county use. That starting point is the "pesticide adjustment" in the equation. This 
+is done for each individual pesticide, not for broader groups like herbicides or insecticides.
 
-Because the baselines soak up the differences between chemicals, the slope only 
-compares observations of the same pesticide. It answers: for a given pesticide, do 
-counties that apply more of it tend to have higher concentrations of it in nearby streams?
+Since each pesticide gets its own starting point, the slope only compares a pesticide to 
+itself. So it's asking whether counties that use more of a pesticide also have more of that 
+same pesticide in their streams.
 
 ### Overall results (all pesticides)
 """)
@@ -279,8 +278,8 @@ counties that apply more of it tend to have higher concentrations of it in nearb
         with ui.value_box():
             'R²'
             f'{full_all.rsquared:.2f}'
-            f'Use and pesticide adjustments together explain {full_all.rsquared:.0%} of the '
-            f'variation in stream levels (use alone: {pooled_all.rsquared:.0%})'
+            f'Ag use and pesticide together explain {full_all.rsquared:.0%} of the '
+            f'variation in stream levels, compared to {pooled_all.rsquared:.0%} for use alone'
 
         with ui.value_box():
             'p-value'
@@ -290,22 +289,23 @@ counties that apply more of it tend to have higher concentrations of it in nearb
         with ui.value_box():
             'OLS slope'
             f'{full_all.params["log_use"]:.3f}'
-            f'For the same pesticide, a 1% increase in county use is associated with '
+            f'For the same pesticide, a 1% increase in county use goes along with '
             f'about a {full_all.params["log_use"]:.2f}% increase in stream concentration'
 
     ui.markdown(f"""
-**What this means:** the R² and the slope answer different questions.
+**What this means.** The R² and the slope are telling us two different things.
 
-- **R² ({full_all.rsquared:.2f})** measures how well the whole model predicts stream 
-  concentrations. Much of that comes from the pesticide adjustments, which capture the 
-  fact that some pesticides are consistently found at higher levels than others. County 
-  use on its own explains {pooled_all.rsquared:.0%} of the variation. So a high R² does 
-  **not** mean that use strongly predicts stream levels.
-- **The slope ({full_all.params["log_use"]:.2f})** is the association between use and 
-  concentration after accounting for which pesticide it is. This is the number that 
-  speaks to our main question. It is an association, not proof that use causes the 
-  stream levels, since other factors (rainfall, soils, distance to fields, sampling 
-  effort) were not included in the model.
+The R² of {full_all.rsquared:.2f} is how well the whole model predicts stream 
+concentrations. A lot of that comes from the pesticide adjustments, since some pesticides 
+just show up at higher levels than others no matter what. County use by itself only 
+explains {pooled_all.rsquared:.0%} of the variation. So a high R² doesn't mean use is a 
+strong predictor of what ends up in streams.
+
+The slope of {full_all.params["log_use"]:.2f} is the actual link between use and stream 
+concentration once you account for which pesticide it is, which is what our research 
+question is really about. This is an association and doesn't prove that use causes the 
+stream levels. Things like rainfall, soil type, how close fields are to streams, and how 
+often sites were sampled weren't included in the model.
 
 The chart below fits a separate line to each pesticide on its own. Those R² values 
 are much lower than {full_all.rsquared:.2f} because they only measure how well use 
