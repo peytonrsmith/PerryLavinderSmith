@@ -43,6 +43,7 @@ cat_markers = dict(zip(categories, ['o', 's', '^', 'D', 'v', 'P', 'X', '*']))
 
 
 #Again scary things. I am so glad I never have to go into webdev. 
+# All text is human written. 
 # %%
 # MODELS (fit once when the app starts)
 pest['log_use'] = np.log10(pest['mean_pesticide_use'])
