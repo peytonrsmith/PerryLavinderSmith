@@ -254,18 +254,18 @@ predictors, county use and pesticide name:
 
 **log10(stream concentration) = intercept + slope × log10(county use) + pesticide adjustment**
 
-### What "normalizing for pesticide" means
+### Why the data was normalized for pesticide
 
-Not every pesticide behaves the same once it's applied. Some dissolve easily in water, 
-some break down fast, some stick to soil, and some are easier for labs to detect. That 
-means two pesticides used in the same amounts could show up at very different levels in 
+Normalizing for pesticide accounts for the fact that not every pesticide behaves the same
+once it's applied.  Some dissolve easily, some stick to soil, and some are easier for labs to detect.
+This means two pesticides used in the same amounts could show up at very different levels in 
 streams. If we put all {pest['Pesticide_Name'].nunique()} pesticides on one line, those 
-differences would get mixed in with the effect of ag use.
+differences would get mixed in with the effect of ag use. 
 
 To deal with this we added pesticide name to the model as a category. This gives every 
 pesticide its own starting point (its own intercept), but they all share the same slope 
 for county use. That starting point is the "pesticide adjustment" in the equation. This 
-is done for each individual pesticide, not for broader groups like herbicides or insecticides.
+is done for each individual pesticides.
 
 Since each pesticide gets its own starting point, the slope only compares a pesticide to 
 itself. So it's asking whether counties that use more of a pesticide also have more of that 
