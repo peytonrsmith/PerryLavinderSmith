@@ -294,7 +294,7 @@ same pesticide in their streams.
             f'about a {full_all.params["log_use"]:.2f}% increase in stream concentration'
 
     ui.markdown(f"""
-**What this means.** The R² and the slope are telling us two different things.
+**What this means.** 
 
 The R² of {full_all.rsquared:.2f} is how well the whole model predicts stream 
 concentrations. A lot of that comes from the pesticide adjustments, since some pesticides 
