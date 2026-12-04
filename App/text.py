@@ -279,7 +279,7 @@ same pesticide in their streams.
         with ui.value_box():
             'R²'
             f'{full_all.rsquared:.2f}'
-            f'Ag use and pesticide together explain {full_all.rsquared:.0%} of the '
+            f'The specific pesticide being used and Ag concentration together explain {full_all.rsquared:.0%} of the '
             f'variation in stream levels, compared to {pooled_all.rsquared:.0%} for use alone'
 
         with ui.value_box():
