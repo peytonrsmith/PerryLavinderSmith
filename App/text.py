@@ -303,10 +303,9 @@ explains {pooled_all.rsquared:.0%} of the variation. So a high R² doesn't mean 
 strong predictor of what ends up in streams.
 
 The slope of {full_all.params["log_use"]:.2f} is the actual link between use and stream 
-concentration once you account for which pesticide it is, which is what our research 
-question is really about. This is an association and doesn't prove that use causes the 
-stream levels. Things like rainfall, soil type, how close fields are to streams, and how 
-often sites were sampled weren't included in the model.
+concentration once you account for which pesticide it is. This is an association and doesn't prove that use causes the 
+stream levels. Other factors like rainfall, soil type, how close fields are to streams, and how 
+often sites were sampled weren't accounted for in this model.
 
 The chart below fits a separate line to each pesticide on its own. Those R² values 
 are much lower than {full_all.rsquared:.2f} because they only measure how well use 
